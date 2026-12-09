@@ -1,7 +1,5 @@
 module CVSS::V2
-  # ────────────────────────────────────────────────────────────
   # Base metrics
-  # ────────────────────────────────────────────────────────────
 
   enum AccessVector
     Local
@@ -128,9 +126,7 @@ module CVSS::V2
     end
   end
 
-  # ────────────────────────────────────────────────────────────
   # Temporal metrics (optional)
-  # ────────────────────────────────────────────────────────────
 
   enum Exploitability
     Unproven
@@ -245,9 +241,7 @@ module CVSS::V2
     end
   end
 
-  # ────────────────────────────────────────────────────────────
   # Environmental metrics (optional)
-  # ────────────────────────────────────────────────────────────
 
   enum CollateralDamagePotential
     None

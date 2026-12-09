@@ -196,7 +196,7 @@ module CVSS::V1
       end
     end
 
-    # ───── Classification helpers ─────
+    # Classification helpers
 
     def remote? : Bool
       @av.remote?

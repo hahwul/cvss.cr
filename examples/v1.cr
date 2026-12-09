@@ -1,8 +1,6 @@
 require "../src/cvss"
 
-# =============================================================================
 # CVSS v1.0 Example
-# =============================================================================
 # CVSS v1.0 (2005) predates the "CVSS:x.y/" prefix. The FIRST guide never
 # standardised a vector string, so this library uses NVD's notation — the one
 # every v1-era publisher adopted — which wraps the metric list in parentheses.

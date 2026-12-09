@@ -1,8 +1,6 @@
 require "../src/cvss"
 
-# =============================================================================
 # Error Handling
-# =============================================================================
 # Every error raised for a vector string inherits from CVSS::Error:
 #   - CVSS::ParseError           — malformed / missing / duplicate metrics
 #   - CVSS::InvalidMetricError   — value outside the metric's allowed set

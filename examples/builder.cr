@@ -1,8 +1,6 @@
 require "../src/cvss"
 
-# =============================================================================
 # Programmatic Vector Construction
-# =============================================================================
 # Vectors can be built directly from typed enum values without parsing a
 # vector string first. Useful when generating vectors from form fields,
 # scanner output, or templated data.

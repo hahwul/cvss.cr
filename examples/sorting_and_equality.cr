@@ -1,8 +1,6 @@
 require "../src/cvss"
 
-# =============================================================================
 # Equality, Hashing, Sorting, and Non-raising Parse
-# =============================================================================
 
 puts "--- parse? returns nil on bad input ---"
 puts "good:    #{CVSS.parse?("AV:N/AC:L/Au:N/C:P/I:P/A:P").try(&.base_score)}"

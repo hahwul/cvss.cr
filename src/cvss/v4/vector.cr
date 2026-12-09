@@ -297,7 +297,7 @@ module CVSS::V4
       @mvc, @mvi, @mva, @msc, @msi, @msa,
       @s, @au, @r, @v, @re, @u
 
-    # ───── Classification helpers ─────
+    # Classification helpers
 
     def network? : Bool
       @av.network?
@@ -341,7 +341,7 @@ module CVSS::V4
       !@sc.none? || !@si.none? || !@sa.none?
     end
 
-    # ───── Public scoring API ─────
+    # Public scoring API
 
     def base_score : Float64
       Score.score(self)
@@ -439,7 +439,7 @@ module CVSS::V4
       !metric.nil? && !metric.not_defined?
     end
 
-    # ───── Serialization ─────
+    # Serialization
 
     def to_s(io : IO) : Nil
       io << "CVSS:4.0"
