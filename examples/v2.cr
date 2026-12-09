@@ -1,8 +1,6 @@
 require "../src/cvss"
 
-# =============================================================================
 # CVSS v2.0 Example
-# =============================================================================
 # CVSS v2 vectors have no "CVSS:x.y/" prefix. Severity is mapped using the
 # legacy Low/Medium/High thresholds (no Critical band).
 

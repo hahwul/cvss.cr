@@ -50,7 +50,7 @@ module CVSS::V3
       version == "3.0" ? roundup30(input) : roundup31(input)
     end
 
-    # ───── Sub-scores (exposed for tooling / debugging) ─────
+    # Sub-scores (exposed for tooling / debugging)
 
     # Impact Sub-Score (ISS) — the raw impact value before scope-aware scaling.
     #   ISS = 1 - ((1 - C) × (1 - I) × (1 - A))
@@ -73,7 +73,7 @@ module CVSS::V3
       8.22 * v.av.weight * v.ac.weight * v.pr.weight(v.s) * v.ui.weight
     end
 
-    # ───── Base score ─────
+    # Base score
 
     def base_score(v : Vector) : Float64
       i = impact(v)
@@ -90,7 +90,7 @@ module CVSS::V3
       roundup(raw, v.version)
     end
 
-    # ───── Temporal score ─────
+    # Temporal score
 
     # Returns base_score if no temporal metrics are set (all default to X).
     def temporal_score(v : Vector) : Float64
@@ -100,7 +100,7 @@ module CVSS::V3
       roundup(base_score(v) * e * rl * rc, v.version)
     end
 
-    # ───── Environmental score ─────
+    # Environmental score
 
     def environmental_score(v : Vector) : Float64
       cr = (v.cr || SecurityRequirement::NotDefined).weight

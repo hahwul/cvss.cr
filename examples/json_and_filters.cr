@@ -1,9 +1,7 @@
 require "json"
 require "../src/cvss"
 
-# =============================================================================
 # JSON Serialization, Classification Helpers, and Hash Export
-# =============================================================================
 
 puts "--- to_json (NVD-shaped) ---"
 v3 = CVSS.parse("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:F/RL:O/RC:C")

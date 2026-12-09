@@ -1,7 +1,5 @@
 module CVSS::V4
-  # ────────────────────────────────────────────────────────────
   # Base metrics (required)
-  # ────────────────────────────────────────────────────────────
 
   enum AttackVector
     Network
@@ -157,9 +155,7 @@ module CVSS::V4
     end
   end
 
-  # ────────────────────────────────────────────────────────────
   # Threat metric
-  # ────────────────────────────────────────────────────────────
 
   enum ExploitMaturity
     NotDefined
@@ -187,9 +183,7 @@ module CVSS::V4
     end
   end
 
-  # ────────────────────────────────────────────────────────────
   # Environmental — Security Requirements (CR/IR/AR)
-  # ────────────────────────────────────────────────────────────
 
   enum SecurityRequirement
     NotDefined
@@ -217,9 +211,7 @@ module CVSS::V4
     end
   end
 
-  # ────────────────────────────────────────────────────────────
   # Modified base metrics (each with X = NotDefined defaulting to base)
-  # ────────────────────────────────────────────────────────────
 
   enum ModifiedAttackVector
     NotDefined; Network; AdjacentNetwork; Local; Physical
@@ -431,9 +423,7 @@ module CVSS::V4
     end
   end
 
-  # ────────────────────────────────────────────────────────────
   # Supplemental metrics — informational only, do not affect score
-  # ────────────────────────────────────────────────────────────
 
   enum Safety
     NotDefined; Negligible; Present

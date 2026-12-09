@@ -187,7 +187,7 @@ module CVSS::V2
       end
     end
 
-    # ───── Classification helpers ─────
+    # Classification helpers
 
     def network? : Bool
       @av.network?

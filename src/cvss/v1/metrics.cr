@@ -1,7 +1,5 @@
 module CVSS::V1
-  # ────────────────────────────────────────────────────────────
   # Base metrics
-  # ────────────────────────────────────────────────────────────
 
   enum AccessVector
     Local
@@ -179,9 +177,7 @@ module CVSS::V1
     end
   end
 
-  # ────────────────────────────────────────────────────────────
   # Temporal metrics (optional)
-  # ────────────────────────────────────────────────────────────
   #
   # Unlike v2.0+, CVSS v1.0 defines no "Not Defined" value for these. An
   # unset metric is represented as `nil` on the vector and scores as 1.0
@@ -296,9 +292,7 @@ module CVSS::V1
     end
   end
 
-  # ────────────────────────────────────────────────────────────
   # Environmental metrics (optional)
-  # ────────────────────────────────────────────────────────────
 
   enum CollateralDamagePotential
     None

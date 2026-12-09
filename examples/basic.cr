@@ -1,8 +1,6 @@
 require "../src/cvss"
 
-# =============================================================================
 # Basic Usage
-# =============================================================================
 # CVSS.parse(string) auto-detects the version from the "CVSS:x.y/" prefix.
 # Prefix-less strings are treated as CVSS v2.0, unless they carry the
 # v1-only Impact Bias metric (B), which marks v1.0, or v3/v4-only metrics,

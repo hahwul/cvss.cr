@@ -1,8 +1,6 @@
 require "../src/cvss"
 
-# =============================================================================
 # CVSS v4.0 Example
-# =============================================================================
 # CVSS v4.0 introduces Subsequent System impact (SC/SI/SA), Attack
 # Requirements (AT), Threat metrics (E), and Supplemental metrics. Scoring is
 # done via a 270-entry MacroVector lookup table plus a severity-distance

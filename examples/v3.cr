@@ -1,8 +1,6 @@
 require "../src/cvss"
 
-# =============================================================================
 # CVSS v3.x Example
-# =============================================================================
 # CVSS::V3::Vector handles both v3.0 and v3.1 — they share metric definitions
 # and only differ in the RoundUp algorithm used for the final score.
 

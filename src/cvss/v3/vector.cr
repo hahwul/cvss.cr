@@ -219,7 +219,7 @@ module CVSS::V3
       end
     end
 
-    # ───── Classification helpers ─────
+    # Classification helpers
 
     def network? : Bool
       @av.network?
@@ -265,7 +265,7 @@ module CVSS::V3
       !@a.none?
     end
 
-    # ───── Public API ─────
+    # Public API
 
     def base_score : Float64
       Score.base_score(self)
@@ -279,7 +279,7 @@ module CVSS::V3
       Score.environmental_score(self)
     end
 
-    # ───── Sub-scores (debugging / tooling helpers) ─────
+    # Sub-scores (debugging / tooling helpers)
 
     # Impact Sub-Score (ISS) before scope-aware scaling — see CVSS v3.1 §7.1.
     def iss : Float64

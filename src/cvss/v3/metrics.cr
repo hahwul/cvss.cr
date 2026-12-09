@@ -1,7 +1,5 @@
 module CVSS::V3
-  # ────────────────────────────────────────────────────────────
   # Base metrics (required in every CVSS v3.x vector)
-  # ────────────────────────────────────────────────────────────
 
   enum AttackVector
     Network
@@ -169,9 +167,7 @@ module CVSS::V3
     end
   end
 
-  # ────────────────────────────────────────────────────────────
   # Temporal metrics (optional)
-  # ────────────────────────────────────────────────────────────
 
   enum ExploitCodeMaturity
     NotDefined
@@ -286,9 +282,7 @@ module CVSS::V3
     end
   end
 
-  # ────────────────────────────────────────────────────────────
   # Environmental metrics (optional)
-  # ────────────────────────────────────────────────────────────
 
   # Used by CR, IR, AR.
   enum SecurityRequirement
