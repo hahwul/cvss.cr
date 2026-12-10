@@ -125,17 +125,21 @@ module CVSS
       return parse(vs)
     end
 
-    candidates = [] of String
-    collect_vector_strings(json, candidates)
     first_error : Error? = nil
-    candidates.each do |string|
-      return parse(string)
+    vector : Vector? = nil
+    visit_vector_strings(json) do |string|
+      vector = parse(string)
+      true
     rescue ex : Error
       first_error ||= ex
+      false
     end
+    result = vector
+    return result if result
 
     # When all candidates fail, report the first one's parse error.
-    raise first_error || ParseError.new("no vectorString field in JSON payload")
+    error = first_error
+    raise error || ParseError.new("no vectorString field in JSON payload")
   end
 
   # Every Vector in a JSON payload, in document order.
@@ -157,9 +161,12 @@ module CVSS
   # empty array when the payload holds no `vectorString`.
   def self.from_json_all(input : String | IO) : Array(Vector)
     json = parse_json(input)
-    strings = [] of String
-    collect_vector_strings(json, strings)
-    strings.map { |string| parse(string) }
+    vectors = [] of Vector
+    visit_vector_strings(json) do |string|
+      vectors << parse(string)
+      false
+    end
+    vectors
   end
 
   # Non-raising `from_json` — returns nil when the input is not JSON, is
@@ -216,25 +223,21 @@ module CVSS
     nil
   end
 
-  # Depth-first walk collecting every string-valued `vectorString` into
-  # `into`, in document order.
-  #
-  # Non-string values under that key are skipped rather than raised on. The
-  # walk is a search across a whole document, so an unrelated or placeholder
-  # `"vectorString": null` must not hide the real vector elsewhere in it;
-  # `explicit_vector_string` still raises for the shapes where the caller
-  # named the key themselves.
-  private def self.collect_vector_strings(value : ::JSON::Any, into : Array(String)) : Nil
+  # Visits string-valued vectorString fields in document order and stops
+  # when the visitor returns true. Placeholder values such as null are skipped.
+  private def self.visit_vector_strings(value : ::JSON::Any, &visitor : String -> Bool) : Bool
     if hash = value.as_h?
-      hash.each do |key, child|
+      hash.any? do |key, child|
         if key == "vectorString" && (string = child.as_s?)
-          into << string
+          visitor.call(string)
         else
-          collect_vector_strings(child, into)
+          visit_vector_strings(child, &visitor)
         end
       end
     elsif array = value.as_a?
-      array.each { |child| collect_vector_strings(child, into) }
+      array.any? { |child| visit_vector_strings(child, &visitor) }
+    else
+      false
     end
   end
 
