@@ -221,10 +221,10 @@ module CVSS
       raise ParseError.new("empty vector body") if body.empty?
 
       pairs = [] of {String, String}
-      body.split('/').each do |segment|
+      body.split('/') do |segment|
         raise ParseError.new("empty metric segment") if segment.empty?
-        key, _, value = segment.partition(':')
-        if value.empty? || key.empty? || !segment.includes?(':')
+        key, separator, value = segment.partition(':')
+        if value.empty? || key.empty? || separator.empty?
           raise ParseError.new("malformed metric segment '#{segment}'")
         end
         pairs << {key, value}
