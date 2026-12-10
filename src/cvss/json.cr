@@ -127,17 +127,15 @@ module CVSS
 
     candidates = [] of String
     collect_vector_strings(json, candidates)
+    first_error : Error? = nil
     candidates.each do |string|
-      if vector = parse?(string)
-        return vector
-      end
+      return parse(string)
+    rescue ex : Error
+      first_error ||= ex
     end
 
-    raise ParseError.new("no vectorString field in JSON payload") if candidates.empty?
-
-    # The document did hold candidates, none of them usable. Re-run the first
-    # so the caller gets the real reason rather than "no vectorString field".
-    parse(candidates.first)
+    # When all candidates fail, report the first one's parse error.
+    raise first_error || ParseError.new("no vectorString field in JSON payload")
   end
 
   # Every Vector in a JSON payload, in document order.
