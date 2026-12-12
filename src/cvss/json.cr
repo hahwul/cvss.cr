@@ -64,13 +64,25 @@ module CVSS
       end
     end
 
+    # Emits a CVE Record Format CVSS metric object without NVD extensions.
+    # CVE JSON has no metric object for CVSS 1.0.
+    def to_cve_json : String
+      JSON.build { |json| to_cve_json(json) }
+    end
+
+    # Writes a metric object directly into an enclosing CVE record.
+    def to_cve_json(json : ::JSON::Builder) : Nil
+      raise CVSS::Error.new("CVE JSON does not support CVSS 1.0") if version == "1.0"
+      json.object { write_json_fields(json, cve: true) }
+    end
+
     # Subclasses extend this to add version-specific fields (sub-scores,
     # temporal/environmental scores, etc.) within the same JSON object.
-    protected def write_json_fields(json : ::JSON::Builder) : Nil
+    protected def write_json_fields(json : ::JSON::Builder, *, cve : Bool = false) : Nil
       json.field "version", version
       json.field "vectorString", to_s
       json.field "baseScore", base_score
-      json.field "baseSeverity", severity_label(severity)
+      json.field "baseSeverity", severity_label(severity) unless cve && version == "2.0"
     end
 
     protected def severity_label(s : Severity) : String
@@ -79,15 +91,15 @@ module CVSS
 
     # Writes each `{property, value}` pair whose metric the vector carries,
     # the value spelled as the schema's enum.
-    protected def write_metric_fields(json : ::JSON::Builder, metrics : Tuple) : Nil
+    protected def write_metric_fields(json : ::JSON::Builder, metrics : Tuple, *, cve : Bool = false) : Nil
       metrics.each do |name, value|
-        json.field name, schema_enum(value) if value
+        json.field name, schema_enum(value, cve: cve) if value
       end
     end
 
     # The FIRST schema's spelling of a metric value: `AdjacentNetwork` →
     # `"ADJACENT_NETWORK"`, `NotDefined` → `"NOT_DEFINED"`.
-    protected def schema_enum(value : Enum) : String
+    protected def schema_enum(value : Enum, *, cve : Bool = false) : String
       value.to_s.underscore.upcase
     end
   end
@@ -250,8 +262,8 @@ end
 
 module CVSS::V1
   class Vector < CVSS::Vector
-    protected def write_json_fields(json : ::JSON::Builder) : Nil
-      super
+    protected def write_json_fields(json : ::JSON::Builder, *, cve : Bool = false) : Nil
+      super(json, cve: cve)
       if @e || @rl || @rc
         ts = temporal_score
         json.field "temporalScore", ts
@@ -268,8 +280,8 @@ end
 
 module CVSS::V2
   class Vector < CVSS::Vector
-    protected def write_json_fields(json : ::JSON::Builder) : Nil
-      super
+    protected def write_json_fields(json : ::JSON::Builder, *, cve : Bool = false) : Nil
+      super(json, cve: cve)
       write_metric_fields(json, {
         {"accessVector", @av},
         {"accessComplexity", @ac},
@@ -289,12 +301,12 @@ module CVSS::V2
       if @e || @rl || @rc
         ts = temporal_score
         json.field "temporalScore", ts
-        json.field "temporalSeverity", severity_label(Severity.from_v2_score(ts))
+        json.field "temporalSeverity", severity_label(Severity.from_v2_score(ts)) unless cve
       end
       if @cdp || @td || @cr || @ir || @ar
         es = environmental_score
         json.field "environmentalScore", es
-        json.field "environmentalSeverity", severity_label(Severity.from_v2_score(es))
+        json.field "environmentalSeverity", severity_label(Severity.from_v2_score(es)) unless cve
       end
     end
   end
@@ -302,10 +314,12 @@ end
 
 module CVSS::V3
   class Vector < CVSS::Vector
-    protected def write_json_fields(json : ::JSON::Builder) : Nil
-      super
-      json.field "exploitabilityScore", CVSS.round1(exploitability_subscore)
-      json.field "impactScore", CVSS.round1(impact_subscore)
+    protected def write_json_fields(json : ::JSON::Builder, *, cve : Bool = false) : Nil
+      super(json, cve: cve)
+      unless cve
+        json.field "exploitabilityScore", CVSS.round1(exploitability_subscore)
+        json.field "impactScore", CVSS.round1(impact_subscore)
+      end
       write_metric_fields(json, {
         {"attackVector", @av},
         {"attackComplexity", @ac},
@@ -354,8 +368,8 @@ end
 
 module CVSS::V4
   class Vector < CVSS::Vector
-    protected def write_json_fields(json : ::JSON::Builder) : Nil
-      super
+    protected def write_json_fields(json : ::JSON::Builder, *, cve : Bool = false) : Nil
+      super(json, cve: cve)
       write_metric_fields(json, {
         {"attackVector", @av},
         {"attackComplexity", @ac},
@@ -389,7 +403,7 @@ module CVSS::V4
         {"valueDensity", @v},
         {"vulnerabilityResponseEffort", @re},
         {"providerUrgency", @u},
-      })
+      }, cve: cve)
     end
 
     # v4.0 spells three values differently from the generic mapping: `AV:A`
@@ -397,7 +411,7 @@ module CVSS::V4
     # `PROOF_OF_CONCEPT`, and `N` on the modified subsequent-system metrics
     # is `NEGLIGIBLE` (spec §4.2; schema `modifiedSubCType` /
     # `modifiedSubIaType`), while unmodified `SC/SI/SA:N` stay `NONE`.
-    protected def schema_enum(value : Enum) : String
+    protected def schema_enum(value : Enum, *, cve : Bool = false) : String
       case value
       when AttackVector::AdjacentNetwork, ModifiedAttackVector::AdjacentNetwork
         "ADJACENT"
@@ -406,9 +420,10 @@ module CVSS::V4
       when ModifiedSubsequentConfidentiality::None,
            ModifiedSubsequentIntegrity::None,
            ModifiedSubsequentAvailability::None
-        "NEGLIGIBLE"
+        # The CVE Record Format uses NONE for these three properties.
+        cve ? "NONE" : "NEGLIGIBLE"
       else
-        super
+        super(value, cve: cve)
       end
     end
   end

@@ -224,6 +224,20 @@ puts vec.to_json
 # }
 ```
 
+For a [CVE Record Format](https://github.com/CVEProject/cve-schema/tree/main/schema/imports/cvss)
+metric, use `vec.to_cve_json`. The CVE schemas disallow the extra severity
+labels on CVSS 2.0 and the exploitability and impact subscores on 3.0 and
+3.1. For 4.0, the CVE schema spells the modified subsequent-system impact
+value `N` as `NONE`. The regular serializer retains FIRST's `NEGLIGIBLE`
+spelling for those three properties. CVSS 1.0 has no CVE
+metric schema and raises `CVSS::Error` in this mode.
+
+```crystal
+JSON.build do |json|
+  json.object { json.field("cvssV3_1") { vec.to_cve_json(json) } }
+end
+```
+
 `CVSS.from_json` reads a flat object, an NVD-nested `{"cvssData": {...}}`
 payload, or any object or array with a `vectorString` somewhere inside it —
 which covers a whole NVD API 2.0 response or CVE record unmodified, and a

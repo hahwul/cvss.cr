@@ -474,6 +474,47 @@ describe CVSS do
     end
   end
 
+  describe "Vector#to_cve_json" do
+    it "keeps v2 scores and metrics without the extension severity labels" do
+      v = CVSS.parse("AV:N/AC:L/Au:N/C:C/I:C/A:C/E:F/RL:OF/RC:C/CDP:LM/TD:H/CR:H/IR:M/AR:L")
+      expected = JSON.parse(v.to_json).as_h
+      %w[baseSeverity temporalSeverity environmentalSeverity].each { |key| expected.delete(key) }
+      JSON.parse(v.to_cve_json).as_h.should eq(expected)
+    end
+
+    it "omits v3 subscores when embedded in a CVE metric" do
+      {"3.0", "3.1"}.each do |version|
+        v = CVSS.parse("CVSS:#{version}/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:F/CR:H")
+        output = JSON.build do |json|
+          json.object { json.field("metric") { v.to_cve_json(json) } }
+        end
+        expected = JSON.parse(v.to_json).as_h
+        expected.delete("exploitabilityScore")
+        expected.delete("impactScore")
+        JSON.parse(output)["metric"].as_h.should eq(expected)
+      end
+    end
+
+    it "uses the CVE vocabulary only for the affected v4 impact properties" do
+      v = CVSS.parse("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/MSC:N/MSI:N/MSA:N/S:N")
+      cve = JSON.parse(v.to_cve_json)
+      regular = JSON.parse(v.to_json)
+      %w[modifiedSubConfidentialityImpact modifiedSubIntegrityImpact modifiedSubAvailabilityImpact].each do |key|
+        cve[key].as_s.should eq("NONE")
+        regular[key].as_s.should eq("NEGLIGIBLE")
+      end
+      cve["Safety"].as_s.should eq("NEGLIGIBLE")
+    end
+
+    it "preserves the v4 object and rejects v1, which has no CVE schema" do
+      v = CVSS.parse("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N")
+      v.to_cve_json.should eq(v.to_json)
+      expect_raises(CVSS::Error, /1\.0/) do
+        CVSS.parse("(AV:R/AC:L/Au:NR/C:C/I:C/A:C/B:N)").to_cve_json
+      end
+    end
+  end
+
   describe "CVSS.from_json" do
     it "reads a flat vectorString payload" do
       vec = CVSS.from_json(%({"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}))
