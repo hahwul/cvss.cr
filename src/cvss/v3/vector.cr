@@ -91,7 +91,7 @@ module CVSS::V3
       raw = VectorString.prepare(input)
       # The prefix literal is matched case-insensitively (see
       # `VectorString::PREFIX_RE`); the version and metrics are not.
-      unless raw.size >= 5 && raw[0, 5].compare("CVSS:", case_insensitive: true) == 0
+      unless raw.byte_slice(0, 5).downcase(:ascii) == "cvss:"
         raise ParseError.new("CVSS v3 vector must start with 'CVSS:'")
       end
 
