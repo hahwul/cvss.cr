@@ -120,6 +120,15 @@ describe CVSS do
       vec.base_score.should eq(7.5)
     end
 
+    it "rejects Unicode case folds that resemble the ASCII CVSS prefix" do
+      {"CVſS:2.0/AV:N/AC:L/Au:N/C:P/I:P/A:P",
+       "CVSſ:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+       "CVſS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"}.each do |input|
+        CVSS.parse?(input).should be_nil
+      end
+      CVSS::V3::Vector.parse?("CVſS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H").should be_nil
+    end
+
     it "accepts the CVSS: prefix in any case" do
       {
         "cvss:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"                    => "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",

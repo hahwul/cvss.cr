@@ -181,7 +181,8 @@ module CVSS
     # hand-written data. The prefix is a fixed literal, not a metric value,
     # so accepting any spelling of it introduces no ambiguity — metric keys
     # and values stay case-sensitive, as the specs require.
-    PREFIX_RE = /\ACVSS:(\d+\.\d+)\//i
+    # Unicode case folding would also match the long s (U+017F).
+    PREFIX_RE = /\A[Cc][Vv][Ss][Ss]:([0-9]+\.[0-9]+)\//
 
     # The input every parser works on: `input` with surrounding whitespace
     # removed. Raises `ParseError` when it is not valid UTF-8 — a vector
