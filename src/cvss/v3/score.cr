@@ -40,7 +40,7 @@ module CVSS::V3
     # limit, scale only the fractional part to retain its precision.
     private def unsnapped_roundup(input : Float64) : Float64?
       return input if !input.finite? || input.abs >= CVSS::FLOAT64_TENTHS_LIMIT
-      return nil if input.abs < CVSS::ROUND1_SNAP_LIMIT
+      return if input.abs < CVSS::ROUND1_SNAP_LIMIT
 
       whole = input.trunc
       whole + ((input - whole) * 10.0).ceil / 10.0
