@@ -377,6 +377,12 @@ Low/Medium/High bands NVD labelled v1 scores with.
 crystal spec
 ```
 
+### Schema checks
+
+CI validates the CVE JSON output for CVSS 2.0, 3.0, 3.1 and 4.0
+against pinned upstream schemas. To run the same check locally, install
+`check-jsonschema==0.39.0` with pipx and run `bash scripts/check-schema.sh`.
+
 ## License
 
 MIT. The CVSS v4.0 macro-vector lookup tables and scoring algorithm are

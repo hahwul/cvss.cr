@@ -151,7 +151,7 @@ module CVSS
 
     # When all candidates fail, report the first one's parse error.
     error = first_error
-    raise error || ParseError.new("no vectorString field in JSON payload")
+    raise(error || ParseError.new("no vectorString field in JSON payload"))
   end
 
   # Every Vector in a JSON payload, in document order.
