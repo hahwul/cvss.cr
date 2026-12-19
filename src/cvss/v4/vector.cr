@@ -55,6 +55,8 @@ module CVSS::V4
     ]
 
     BASE_REQUIRED = %w[AV AC AT PR UI VC VI VA SC SI SA]
+    # Resolve these names once. Scoring consults each base metric repeatedly.
+    private MODIFIED_NAMES = BASE_REQUIRED.to_h { |key| {key, "M" + key} }
 
     # Base
     getter av : AttackVector
@@ -282,8 +284,8 @@ module CVSS::V4
       return "H" if {"CR", "IR", "AR"}.includes?(name) && raw == "X"
 
       # Modified-overrides: only when "M<name>" is itself a base metric we track.
-      if BASE_REQUIRED.includes?(name)
-        modified = metric_value("M" + name)
+      if modified_name = MODIFIED_NAMES[name]?
+        modified = metric_value(modified_name)
         return modified unless modified == "X"
       end
 
