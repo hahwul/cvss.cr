@@ -72,51 +72,50 @@ module CVSS::V4
       end
     end
 
+    # Keep the source table in FIRST notation. Use fixed-size keys for
+    # neighboring scores so the hot path never formats or parses digits.
+    private SCORES = MacroVectorTables::LOOKUP.transform_keys do |key|
+      {key[0].to_i, key[1].to_i, key[2].to_i, key[3].to_i, key[4].to_i, key[5].to_i}
+    end
+
     def score(v : Vector) : Float64
       # Shortcut: no impact at all → 0.0.
       if {"VC", "VI", "VA", "SC", "SI", "SA"}.all? { |m| v.effective_code(m) == "N" }
         return 0.0
       end
 
-      mv = macro_vector(v)
-      value = MacroVectorTables::LOOKUP[mv]?
-      raise CVSS::Error.new("infeasible macro vector #{mv} — should be unreachable") if value.nil?
-
-      eq1 = mv[0].to_i
-      eq2 = mv[1].to_i
-      eq3 = mv[2].to_i
-      eq4 = mv[3].to_i
-      eq5 = mv[4].to_i
-      eq6 = mv[5].to_i
+      digits = macro_digits(v)
+      value = SCORES[digits]? || raise CVSS::Error.new("infeasible macro vector #{digits.join} — should be unreachable")
+      eq1, eq2, eq3, eq4, eq5, eq6 = digits
 
       # Next-lower neighbor macros (each EQ digit + 1).
-      score_eq1_lower = MacroVectorTables::LOOKUP["#{eq1 + 1}#{eq2}#{eq3}#{eq4}#{eq5}#{eq6}"]?
-      score_eq2_lower = MacroVectorTables::LOOKUP["#{eq1}#{eq2 + 1}#{eq3}#{eq4}#{eq5}#{eq6}"]?
+      score_eq1_lower = SCORES[{eq1 + 1, eq2, eq3, eq4, eq5, eq6}]?
+      score_eq2_lower = SCORES[{eq1, eq2 + 1, eq3, eq4, eq5, eq6}]?
 
       # EQ3+EQ6 are joint — multiple branches, one of them tries both directions.
       score_eq3eq6_lower =
         case {eq3, eq6}
         when {0, 0}
-          left = MacroVectorTables::LOOKUP["#{eq1}#{eq2}#{eq3}#{eq4}#{eq5}#{eq6 + 1}"]?
-          right = MacroVectorTables::LOOKUP["#{eq1}#{eq2}#{eq3 + 1}#{eq4}#{eq5}#{eq6}"]?
+          left = SCORES[{eq1, eq2, eq3, eq4, eq5, eq6 + 1}]?
+          right = SCORES[{eq1, eq2, eq3 + 1, eq4, eq5, eq6}]?
           if left && right
             {left, right}.max
           else
             left || right
           end
         when {0, 1}
-          MacroVectorTables::LOOKUP["#{eq1}#{eq2}#{eq3 + 1}#{eq4}#{eq5}#{eq6}"]?
+          SCORES[{eq1, eq2, eq3 + 1, eq4, eq5, eq6}]?
         when {1, 0}
-          MacroVectorTables::LOOKUP["#{eq1}#{eq2}#{eq3}#{eq4}#{eq5}#{eq6 + 1}"]?
+          SCORES[{eq1, eq2, eq3, eq4, eq5, eq6 + 1}]?
         when {1, 1}
-          MacroVectorTables::LOOKUP["#{eq1}#{eq2}#{eq3 + 1}#{eq4}#{eq5}#{eq6}"]?
+          SCORES[{eq1, eq2, eq3 + 1, eq4, eq5, eq6}]?
         else
           # (2, 1) → (3, 2): does not exist
-          MacroVectorTables::LOOKUP["#{eq1}#{eq2}#{eq3 + 1}#{eq4}#{eq5}#{eq6 + 1}"]?
+          SCORES[{eq1, eq2, eq3 + 1, eq4, eq5, eq6 + 1}]?
         end
 
-      score_eq4_lower = MacroVectorTables::LOOKUP["#{eq1}#{eq2}#{eq3}#{eq4 + 1}#{eq5}#{eq6}"]?
-      score_eq5_lower = MacroVectorTables::LOOKUP["#{eq1}#{eq2}#{eq3}#{eq4}#{eq5 + 1}#{eq6}"]?
+      score_eq4_lower = SCORES[{eq1, eq2, eq3, eq4 + 1, eq5, eq6}]?
+      score_eq5_lower = SCORES[{eq1, eq2, eq3, eq4, eq5 + 1, eq6}]?
 
       # Pre-evaluate effective code levels once
       eff_av = AV_LEVELS[v.effective_code("AV")]
@@ -224,6 +223,10 @@ module CVSS::V4
 
     # Compute the 6-character macro vector from the input.
     def macro_vector(v : Vector) : String
+      macro_digits(v).join
+    end
+
+    private def macro_digits(v : Vector)
       av = v.effective_code("AV")
       pr = v.effective_code("PR")
       ui = v.effective_code("UI")
@@ -244,50 +247,50 @@ module CVSS::V4
 
       eq1 =
         if av == "N" && pr == "N" && ui == "N"
-          "0"
+          0
         elsif (av == "N" || pr == "N" || ui == "N") &&
               !(av == "N" && pr == "N" && ui == "N") &&
               av != "P"
-          "1"
+          1
         else # av == "P" or none of AV/PR/UI is N
-          "2"
+          2
         end
 
-      eq2 = (ac == "L" && at == "N") ? "0" : "1"
+      eq2 = (ac == "L" && at == "N") ? 0 : 1
 
       eq3 =
         if vc == "H" && vi == "H"
-          "0"
+          0
         elsif vc == "H" || vi == "H" || va == "H"
-          "1"
+          1
         else
-          "2"
+          2
         end
 
       eq4 =
         if msi == "S" || msa == "S"
-          "0"
+          0
         elsif sc == "H" || si == "H" || sa == "H"
-          "1"
+          1
         else
-          "2"
+          2
         end
 
       eq5 =
         case e
-        when "A" then "0"
-        when "P" then "1"
-        else          "2" # "U"
+        when "A" then 0
+        when "P" then 1
+        else          2 # "U"
         end
 
       eq6 =
         if (cr == "H" && vc == "H") || (ir == "H" && vi == "H") || (ar == "H" && va == "H")
-          "0"
+          0
         else
-          "1"
+          1
         end
 
-      "#{eq1}#{eq2}#{eq3}#{eq4}#{eq5}#{eq6}"
+      {eq1, eq2, eq3, eq4, eq5, eq6}
     end
   end
 end

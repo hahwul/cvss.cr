@@ -193,6 +193,12 @@ describe CVSS::V4::Vector do
     end
   end
 
+  it "preserves leading zeroes and modified impacts in the macro vector" do
+    v = parse("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/E:P/MSI:S")
+    CVSS::V4::Score.macro_vector(v).should eq("000010")
+    v.effective_code("SI").should eq("S")
+  end
+
   describe "effective_code defaults" do
     it "E:X resolves to A (Attacked / worst case)" do
       v = parse("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N")
