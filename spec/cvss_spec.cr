@@ -427,6 +427,18 @@ describe CVSS do
         .each { |k| json.has_key?(k).should be_false }
     end
 
+    it "rates the serialized base score using each version's severity bands" do
+      {
+        "AV:N/AC:L/Au:N/C:C/I:C/A:C"                                      => "HIGH",
+        "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"                    => "CRITICAL",
+        "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N" => "NONE",
+      }.each do |input, expected|
+        vector = CVSS.parse(input)
+        JSON.parse(vector.to_json)["baseSeverity"].as_s.should eq(expected)
+        vector.severity.to_s.upcase.should eq(expected)
+      end
+    end
+
     # FIRST's cvss-v4.0.json sets `unevaluatedProperties: false`, so any
     # field beyond the schema's own makes the object invalid — as embedded
     # in a CVE JSON 5 record's `cvssV4_0`, for one. Revision 2 defines no

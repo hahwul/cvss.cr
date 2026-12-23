@@ -154,7 +154,11 @@ module CVSS::V1
     end
 
     def severity : Severity
-      Severity.from_v1_score(base_score)
+      severity_for(base_score)
+    end
+
+    protected def severity_for(score : Float64) : Severity
+      Severity.from_v1_score(score)
     end
 
     def temporal_severity : Severity
