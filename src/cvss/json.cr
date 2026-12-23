@@ -81,8 +81,15 @@ module CVSS
     protected def write_json_fields(json : ::JSON::Builder, *, cve : Bool = false) : Nil
       json.field "version", version
       json.field "vectorString", to_s
-      json.field "baseScore", base_score
-      json.field "baseSeverity", severity_label(severity) unless cve && version == "2.0"
+      score = base_score
+      json.field "baseScore", score
+      json.field "baseSeverity", severity_label(severity_for(score)) unless cve && version == "2.0"
+    end
+
+    # Built-in vectors rate the score already computed for this object.
+    # Preserve the original hook for custom Vector implementations.
+    protected def severity_for(score : Float64) : Severity
+      severity
     end
 
     protected def severity_label(s : Severity) : String
