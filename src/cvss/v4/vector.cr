@@ -54,6 +54,8 @@ module CVSS::V4
       S AU R V RE U
     ]
 
+    private METRIC_POSITION = METRIC_ORDER.each_with_index.to_h
+
     BASE_REQUIRED = %w[AV AC AT PR UI VC VI VA SC SI SA]
     # Resolve these names once. Scoring consults each base metric repeatedly.
     private MODIFIED_NAMES = BASE_REQUIRED.to_h { |key| {key, "M" + key} }
@@ -157,13 +159,22 @@ module CVSS::V4
       raise ParseError.new("missing metrics after prefix") if body.empty?
 
       pairs = VectorString.split_metrics(body)
-      values = {} of String => String
+      values = Hash(String, String).new(initial_capacity: Math.min(pairs.size, METRIC_ORDER.size))
+      previous = -1
+      ordered = true
+      unknown = nil
 
       pairs.each do |key, value|
         if values.has_key?(key)
           raise ParseError.new("duplicate metric '#{key}'")
         end
         values[key] = value
+        if position = METRIC_POSITION[key]?
+          ordered = false if position < previous
+          previous = position
+        else
+          (unknown ||= [] of String) << key
+        end
       end
 
       # Unknown keys are reported first: a typo'd metric is also a missing
@@ -172,20 +183,18 @@ module CVSS::V4
       # inside their metric loop; v4 collects its metrics first, so it needs
       # the explicit ordering. The wording still differs — v4 names every
       # unknown key, the others stop at the first.
-      keys = values.keys
-      unknown = keys.reject { |k| METRIC_ORDER.includes?(k) }
-      unless unknown.empty?
+      if unknown
         raise ParseError.new("unknown CVSS v4 metric(s): #{unknown.join(", ")}")
       end
 
-      missing = BASE_REQUIRED.reject { |k| values.has_key?(k) }
-      unless missing.empty?
+      unless BASE_REQUIRED.all? { |key| values.has_key?(key) }
+        missing = BASE_REQUIRED.reject { |key| values.has_key?(key) }
         raise ParseError.new("missing required base metric(s): #{missing.join(", ")}")
       end
 
-      # CVSS v4.0 requires Table 23 order, with gaps for omitted optional metrics.
-      ordered_keys = METRIC_ORDER.select { |key| values.has_key?(key) }
-      unless keys == ordered_keys
+      # Only build the canonical key list for a diagnostic.
+      unless ordered
+        ordered_keys = METRIC_ORDER.select { |key| values.has_key?(key) }
         raise ParseError.new("CVSS v4 metrics must be in canonical order: #{ordered_keys.join("/")}")
       end
 
