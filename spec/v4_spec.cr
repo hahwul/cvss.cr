@@ -21,6 +21,15 @@ describe CVSS::V4::Vector do
       end
     end
 
+    it "reports unknown keys in input order before missing or unordered metrics" do
+      expect_raises(CVSS::ParseError, /unknown CVSS v4 metric\(s\): ZZ, XX/) do
+        parse("CVSS:4.0/ZZ:L/AC:L/AV:N/XX:N")
+      end
+      expect_raises(CVSS::ParseError, /duplicate metric 'AV'/) do
+        parse("CVSS:4.0/ZZ:L/AV:N/AV:P")
+      end
+    end
+
     it "rejects unknown metrics" do
       expect_raises(CVSS::ParseError, /unknown/) do
         parse("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/XX:Y")
