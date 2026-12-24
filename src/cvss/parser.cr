@@ -21,7 +21,12 @@ module CVSS
     V4_ONLY_RE = /(?:\A|[\/(])(?:AT|VC|VI|VA|SC|SI|SA|MAT|MVC|MVI|MVA|MSC|MSI|MSA|RE):/
     V3_ONLY_RE = /(?:\A|[\/(])(?:PR|UI|S|MAV|MAC|MPR|MUI|MS|MC|MI|MA):/
 
-    def parse(input : String) : Vector
+    # Enforce the optional byte limit before normalization and version detection.
+    def parse(input : String, *, max_bytes : Int32? = nil) : Vector
+      if max_bytes
+        raise ArgumentError.new("max_bytes must be non-negative") if max_bytes < 0
+        raise ParseError.new("CVSS vector exceeds #{max_bytes} bytes") if input.bytesize > max_bytes
+      end
       raw = VectorString.prepare(input)
       raise ParseError.new("empty vector string") if raw.empty?
 
