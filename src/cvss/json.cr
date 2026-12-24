@@ -192,6 +192,15 @@ module CVSS
     vectors
   end
 
+  # Returns nil if any candidate fails or the JSON is malformed. An empty
+  # array means the document decoded successfully and contained no vectors.
+  # Invalid limit arguments and stream read errors still propagate.
+  def self.from_json_all?(input : String | IO, *, max_bytes : Int32? = nil) : Array(Vector)?
+    from_json_all(input, max_bytes: max_bytes)
+  rescue Error | ::JSON::ParseException
+    nil
+  end
+
   # Non-raising `from_json` — returns nil when the input is not JSON, is
   # JSON of the wrong shape, carries no `vectorString`, or that string is
   # not a vector this library can parse.
