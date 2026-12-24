@@ -1023,3 +1023,18 @@ describe "Version-specific metric limits" do
     CVSS::VectorString.split_metrics("AV:N/AC:L", max_metrics: 2).size.should eq(2)
   end
 end
+
+describe "JSON byte limits" do
+  it "counts bytes and supports all three JSON entry points" do
+    size = NVD_API_RESPONSE.bytesize
+    CVSS.from_json(NVD_API_RESPONSE, max_bytes: size).version.should eq("3.1")
+    CVSS.from_json_all(IO::Memory.new(NVD_API_RESPONSE), max_bytes: size).size.should eq(2)
+    CVSS.from_json?(NVD_API_RESPONSE, max_bytes: size - 1).should be_nil
+    io = IO::Memory.new(NVD_API_RESPONSE)
+    expect_raises(CVSS::ParseError, /exceeds/) { CVSS.from_json_all(io, max_bytes: 32) }
+    io.pos.should eq(33)
+    io.closed?.should be_false
+    expect_raises(ArgumentError) { CVSS.from_json(io, max_bytes: -1) }
+    io.pos.should eq(33)
+  end
+end

@@ -131,8 +131,10 @@ module CVSS
   # A payload commonly carries several — an NVD record usually scores a CVE
   # under v2.0, v3.1 *and* v4.0. Use `from_json_all` when you need all of
   # them, or want to pick by version yourself.
-  def self.from_json(input : String | IO) : Vector
-    json = parse_json(input)
+  # Pass max_bytes to limit raw input before decoding. Streams are left
+  # open and consumed at most one byte beyond this limit.
+  def self.from_json(input : String | IO, *, max_bytes : Int32? = nil) : Vector
+    json = parse_json(input, max_bytes)
 
     # A scalar or null cannot hold a vector at any depth. Reject it by shape,
     # which says more than "no vectorString field" would.
@@ -178,8 +180,10 @@ module CVSS
   # be handed a quietly short list. Values that are not strings at all are
   # still skipped — those are not vector strings to begin with. Returns an
   # empty array when the payload holds no `vectorString`.
-  def self.from_json_all(input : String | IO) : Array(Vector)
-    json = parse_json(input)
+  # Pass max_bytes to limit raw input before decoding. Streams are left
+  # open and consumed at most one byte beyond this limit.
+  def self.from_json_all(input : String | IO, *, max_bytes : Int32? = nil) : Array(Vector)
+    json = parse_json(input, max_bytes)
     vectors = [] of Vector
     visit_vector_strings(json) do |string|
       vectors << parse(string)
@@ -201,8 +205,10 @@ module CVSS
   # CVSS.from_json?(%({"vectorString": "CVSS:3.1/AV:N/…"})).try(&.base_score)
   # CVSS.from_json?("not-json") # => nil
   # ```
-  def self.from_json?(input : String | IO) : Vector?
-    from_json(input)
+  # Pass max_bytes to limit raw input before decoding. Streams are left
+  # open and consumed at most one byte beyond this limit.
+  def self.from_json?(input : String | IO, *, max_bytes : Int32? = nil) : Vector?
+    from_json(input, max_bytes: max_bytes)
   rescue Error | ::JSON::ParseException
     nil
   end
@@ -213,7 +219,20 @@ module CVSS
   # neither a `CVSS::Error` nor a `JSON::ParseException` and so would
   # escape `from_json?`. (A `String` payload never gets that far: its
   # bytes reach `parse`, which rejects them itself.)
-  private def self.parse_json(input : String | IO) : ::JSON::Any
+  private def self.parse_json(input : String | IO, max_bytes : Int32?) : ::JSON::Any
+    if max_bytes
+      raise ArgumentError.new("max_bytes must be non-negative") if max_bytes < 0
+      if input.is_a?(IO)
+        buffer = IO::Memory.new
+        IO.copy(input, buffer, max_bytes)
+        if buffer.size == max_bytes && input.read_byte
+          raise ParseError.new("JSON payload exceeds #{max_bytes} bytes")
+        end
+        input = buffer.rewind
+      elsif input.bytesize > max_bytes
+        raise ParseError.new("JSON payload exceeds #{max_bytes} bytes")
+      end
+    end
     ::JSON.parse(input)
   rescue ex : InvalidByteSequenceError
     raise ParseError.new("JSON payload is not valid UTF-8: #{ex.message}")
