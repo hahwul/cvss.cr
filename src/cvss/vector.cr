@@ -218,11 +218,15 @@ module CVSS
       body[md[0].size..]
     end
 
-    def split_metrics(body : String) : Array({String, String})
+    def split_metrics(body : String, *, max_metrics : Int32? = nil) : Array({String, String})
       raise ParseError.new("empty vector body") if body.empty?
 
       pairs = [] of {String, String}
       body.split('/') do |segment|
+        # A valid vector cannot contain more entries than distinct metrics.
+        if max_metrics && pairs.size >= max_metrics
+          raise ParseError.new("too many metric segments (maximum #{max_metrics})")
+        end
         raise ParseError.new("empty metric segment") if segment.empty?
         key, separator, value = segment.partition(':')
         if value.empty? || key.empty? || separator.empty?

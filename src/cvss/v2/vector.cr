@@ -74,7 +74,7 @@ module CVSS::V2
       # that form is widespread in v2-era data, so accept it too.
       body = VectorString.strip_parens(body)
 
-      pairs = VectorString.split_metrics(body)
+      pairs = VectorString.split_metrics(body, max_metrics: METRIC_ORDER.size)
       seen = Set(String).new(initial_capacity: Math.min(pairs.size, METRIC_ORDER.size))
 
       av : AccessVector? = nil

@@ -87,7 +87,7 @@ module CVSS::V1
       # The NVD notation wraps the metric list in parentheses.
       body = VectorString.strip_parens(body)
 
-      pairs = VectorString.split_metrics(body)
+      pairs = VectorString.split_metrics(body, max_metrics: METRIC_ORDER.size)
       seen = Set(String).new(initial_capacity: Math.min(pairs.size, METRIC_ORDER.size))
 
       av : AccessVector? = nil
