@@ -75,7 +75,7 @@ module CVSS::V2
       body = VectorString.strip_parens(body)
 
       pairs = VectorString.split_metrics(body)
-      seen = Set(String).new
+      seen = Set(String).new(initial_capacity: Math.min(pairs.size, METRIC_ORDER.size))
 
       av : AccessVector? = nil
       ac : AccessComplexity? = nil
@@ -95,10 +95,9 @@ module CVSS::V2
       ar : SecurityRequirement? = nil
 
       pairs.each do |key, value|
-        if seen.includes?(key)
+        unless seen.add?(key)
           raise ParseError.new("duplicate metric '#{key}'")
         end
-        seen << key
 
         case key
         when "AV"  then av = AccessVector.parse(value)
