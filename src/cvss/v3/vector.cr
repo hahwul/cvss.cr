@@ -101,7 +101,7 @@ module CVSS::V3
       end
       raise ParseError.new("missing metrics after prefix") if body.empty?
 
-      pairs = VectorString.split_metrics(body)
+      pairs = VectorString.split_metrics(body, max_metrics: METRIC_ORDER.size)
       seen = Set(String).new(initial_capacity: Math.min(pairs.size, METRIC_ORDER.size))
 
       av : AttackVector? = nil

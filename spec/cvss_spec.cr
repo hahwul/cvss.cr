@@ -1008,3 +1008,18 @@ describe CVSS do
     end
   end
 end
+
+describe "Version-specific metric limits" do
+  it "bounds pair collection before decoding an oversized list" do
+    {CVSS::V1::Vector, CVSS::V2::Vector, CVSS::V3::Vector, CVSS::V4::Vector}.each_with_index do |type, i|
+      prefix = {"CVSS:1.0/", "CVSS:2.0/", "CVSS:3.1/", "CVSS:4.0/"}[i]
+      input = prefix + ("AV:N/" * 64) + "AV:N"
+      expect_raises(CVSS::ParseError, /too many metric segments/) { type.parse(input) }
+      CVSS.parse?(input).should be_nil
+    end
+  end
+
+  it "allows the exact metric count" do
+    CVSS::VectorString.split_metrics("AV:N/AC:L", max_metrics: 2).size.should eq(2)
+  end
+end

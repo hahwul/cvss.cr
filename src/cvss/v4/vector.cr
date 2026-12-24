@@ -158,7 +158,7 @@ module CVSS::V4
       body = VectorString.strip_prefix(raw, {"4.0"})
       raise ParseError.new("missing metrics after prefix") if body.empty?
 
-      pairs = VectorString.split_metrics(body)
+      pairs = VectorString.split_metrics(body, max_metrics: METRIC_ORDER.size)
       values = Hash(String, String).new(initial_capacity: Math.min(pairs.size, METRIC_ORDER.size))
       previous = -1
       ordered = true
