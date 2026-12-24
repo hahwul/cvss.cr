@@ -1048,3 +1048,17 @@ describe "Raw vector byte limits" do
     expect_raises(ArgumentError) { CVSS.parse?(raw, max_bytes: -1) }
   end
 end
+
+describe "Optional CVSS batch decoding" do
+  it "distinguishes empty results from invalid batches without returning partial vectors" do
+    good = %({"vectorString":"AV:N/AC:L/Au:N/C:P/I:P/A:P"})
+    CVSS.from_json_all?("[]").should eq([] of CVSS::Vector)
+    CVSS.from_json_all?(good, max_bytes: good.bytesize).not_nil!.size.should eq(1)
+    CVSS.from_json_all?(%([#{good},{"vectorString":"bad"}])).should be_nil
+    CVSS.from_json_all?("[").should be_nil
+    io = IO::Memory.new(good)
+    CVSS.from_json_all?(io, max_bytes: 2).should be_nil
+    io.closed?.should be_false
+    expect_raises(ArgumentError) { CVSS.from_json_all?(good, max_bytes: -1) }
+  end
+end
