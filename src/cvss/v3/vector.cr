@@ -102,7 +102,7 @@ module CVSS::V3
       raise ParseError.new("missing metrics after prefix") if body.empty?
 
       pairs = VectorString.split_metrics(body)
-      seen = Set(String).new
+      seen = Set(String).new(initial_capacity: Math.min(pairs.size, METRIC_ORDER.size))
 
       av : AttackVector? = nil
       ac : AttackComplexity? = nil
@@ -130,10 +130,9 @@ module CVSS::V3
       ma : ModifiedImpact? = nil
 
       pairs.each do |key, value|
-        if seen.includes?(key)
+        unless seen.add?(key)
           raise ParseError.new("duplicate metric '#{key}'")
         end
-        seen << key
 
         case key
         when "AV"  then av = AttackVector.parse(value)
@@ -162,14 +161,14 @@ module CVSS::V3
         end
       end
 
-      missing = BASE_REQUIRED.reject { |k| seen.includes?(k) }
-      unless missing.empty?
+      unless av && ac && pr && ui && s && c && i && a
+        missing = BASE_REQUIRED.reject { |k| seen.includes?(k) }
         raise ParseError.new("missing required base metric(s): #{missing.join(", ")}")
       end
 
       new(
-        av: av.not_nil!, ac: ac.not_nil!, pr: pr.not_nil!, ui: ui.not_nil!,
-        s: s.not_nil!, c: c.not_nil!, i: i.not_nil!, a: a.not_nil!,
+        av: av, ac: ac, pr: pr, ui: ui,
+        s: s, c: c, i: i, a: a,
         version: head,
         e: e, rl: rl, rc: rc,
         cr: cr, ir: ir, ar: ar,
