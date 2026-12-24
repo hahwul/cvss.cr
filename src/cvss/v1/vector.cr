@@ -127,14 +127,14 @@ module CVSS::V1
         end
       end
 
-      missing = BASE_REQUIRED.reject { |k| seen.includes?(k) }
-      unless missing.empty?
+      unless av && ac && au && c && i && a && b
+        missing = BASE_REQUIRED.reject { |k| seen.includes?(k) }
         raise ParseError.new("missing required base metric(s): #{missing.join(", ")}")
       end
 
       new(
-        av: av.not_nil!, ac: ac.not_nil!, au: au.not_nil!,
-        c: c.not_nil!, i: i.not_nil!, a: a.not_nil!, b: b.not_nil!,
+        av: av, ac: ac, au: au,
+        c: c, i: i, a: a, b: b,
         e: e, rl: rl, rc: rc,
         cdp: cdp, td: td,
       )
