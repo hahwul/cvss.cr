@@ -1038,3 +1038,13 @@ describe "JSON byte limits" do
     io.pos.should eq(33)
   end
 end
+
+describe "Raw vector byte limits" do
+  it "checks bytes before trimming or routing the vector" do
+    raw = " AV:N/AC:L/Au:N/C:P/I:P/A:P "
+    CVSS.parse(raw, max_bytes: raw.bytesize).base_score.should eq(7.5)
+    CVSS.parse?(raw, max_bytes: raw.bytesize - 1).should be_nil
+    expect_raises(CVSS::ParseError, /exceeds/) { CVSS::Parser.parse(raw, max_bytes: 0) }
+    expect_raises(ArgumentError) { CVSS.parse?(raw, max_bytes: -1) }
+  end
+end

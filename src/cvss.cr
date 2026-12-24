@@ -26,8 +26,9 @@ module CVSS
   # CVSS.parse("AV:N/AC:L/Au:N/C:P/I:P/A:P").base_score                   # => 7.5
   # CVSS.parse("(AV:R/AC:L/Au:NR/C:C/I:C/A:C/B:N)").base_score            # => 10.0
   # ```
-  def self.parse(input : String) : Vector
-    Parser.parse(input)
+  # Set *max_bytes* to count the entire raw vector, including whitespace.
+  def self.parse(input : String, *, max_bytes : Int32? = nil) : Vector
+    Parser.parse(input, max_bytes: max_bytes)
   end
 
   # Non-raising parse — returns nil if the input is malformed or its CVSS
@@ -37,8 +38,9 @@ module CVSS
   # CVSS.parse?("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H").try(&.base_score) # => 9.8
   # CVSS.parse?("garbage")                                                        # => nil
   # ```
-  def self.parse?(input : String) : Vector?
-    parse(input)
+  # Set *max_bytes* to count the entire raw vector, including whitespace.
+  def self.parse?(input : String, *, max_bytes : Int32? = nil) : Vector?
+    parse(input, max_bytes: max_bytes)
   rescue Error
     nil
   end
