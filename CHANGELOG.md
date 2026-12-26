@@ -1,41 +1,10 @@
 # Changelog
 
-## Unreleased
+## v0.4.0
 
-### Added
-
-- `Vector#to_json` now emits the metric properties FIRST's cvss-v2.0,
-  v3.0, v3.1 and v4.0 JSON schemas define (`accessVector`, `attackVector`,
-  `exploitMaturity`, `modifiedScope`, `Safety`, …), with the schemas' enum
-  values, as NVD's `cvssData` does. A metric appears exactly when the
-  vector carries it; an explicit `X`/`ND` is `"NOT_DEFINED"`. Existing
-  fields are unchanged.
-
-### Changed
-
-- `CVSS::V4::Vector#to_json` no longer emits `macroVector` and
-  `nomenclature`. FIRST's cvss-v4.0.json schema sets
-  `unevaluatedProperties: false`, so those fields made every v4 payload
-  schema-invalid (e.g. as a CVE JSON 5 `cvssV4_0` object). Use the
-  `macro_vector` and `nomenclature` methods instead.
-
-### Fixed
-
-- Rounding helpers preserve very large finite inputs. CVSS v3.0 RoundUp
-  rounds genuine fractions above a tenth up, and `CVSS.round1` rounds
-  genuine fractions below a midpoint down.
-- JSON searches now find vectors inside objects and arrays stored under
-  a `vectorString` key.
-- CVSS v4.0 parsers now reject metrics outside the order required by the
-  FIRST specification. Optional metrics can still be omitted or set to `X`.
-- `CVSS.parse` and the version-specific parsers raising a bare
-  `ArgumentError` ("Regex match error: UTF-8 error") on a vector string
-  that is not valid UTF-8 — which escaped `parse?` and `from_json?` too.
-  They now raise `CVSS::ParseError`.
-- `CVSS.from_json` / `from_json_all` raising a bare
-  `InvalidByteSequenceError` for an `IO` payload that is not valid UTF-8,
-  which `from_json?` let escape as well. They now raise
-  `CVSS::ParseError`, and `from_json?` returns `nil`.
+- Added FIRST metric fields, `to_cve_json`, optional input limits and all-or-nothing batch parsing with `CVSS.from_json_all?`.
+- **Breaking** — CVSS v4 requires canonical metric order. Use `macro_vector` and `nomenclature` to access values removed from the JSON output.
+- Fixed rounding at score boundaries and error reporting for malformed or nested vectors.
 
 ## v0.3.0
 
