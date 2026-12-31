@@ -36,6 +36,10 @@ private def measure(&)
 end
 
 private def run_case(op, fixture, size)
+  if op.in?({"segments", "last-code", "versions", "lookup", "rebuild"})
+    return run_batch_case(op, fixture, size)
+  end
+
   if op.in?({"accept", "level", "access", "complexity", "canonical"})
     return run_extended_case(op, fixture, size)
   end
@@ -77,6 +81,27 @@ private def run_extended_case(op, fixture, size)
   when "complexity" then measure { inputs.map { |input| CVSS.parse(input).metric_value("AC") } }
   when "canonical"  then measure { inputs.map { |input| CVSS.parse(input).to_s == input } }
   else                   raise "Unknown task"
+  end
+end
+
+private def run_batch_case(op, fixture, size)
+  vector = case fixture
+           when "base-2"   then "CVSS:2.0/AV:N/AC:L/Au:N/C:P/I:P/A:P"
+           when "base-3"   then "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+           when "temporal" then "CVSS:3.1/AV:L/AC:H/PR:H/UI:R/S:C/C:L/I:L/A:H/E:P/RL:O/RC:C"
+           when "modified" then "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:P/RL:O/RC:C/CR:H/IR:L/AR:M/MAV:L/MAC:H/MPR:L/MUI:R/MS:C/MC:H/MI:L/MA:H"
+           when "base-4"   then "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+           else                 raise "Unknown input"
+           end
+  inputs = Array.new(size) { |i| i.even? ? vector : vector.sub("AC:L", "AC:H").sub("AV:L", "AV:N") }
+  bodies = inputs.map { |s| s.partition('/')[2] }
+  case op
+  when "segments"  then measure { bodies.map { |s| CVSS::VectorString.split_metrics(s) } }
+  when "last-code" then measure { bodies.map { |s| CVSS::VectorString.split_metrics(s).last } }
+  when "versions"  then measure { inputs.map { |s| CVSS.parse(s).version } }
+  when "lookup"    then measure { inputs.map { |s| CVSS.parse(s).metric_code?("AC") } }
+  when "rebuild"   then measure { inputs.map { |s| CVSS.parse(s).to_s } }
+  else                  raise "Unknown operation"
   end
 end
 

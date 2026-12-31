@@ -25,3 +25,5 @@ Metric validation cases focus on versions 1 through 3.1, including all 22 metric
 Use `--fixed` to run exactly 100 operations per case in a single batch.
 This mode reports the mean per operation and is intended for whole-process measurements.
 Without that flag the runner uses warmed batches as described above.
+
+Metric decoding cases include base and extended vectors through version 4. Scale counts vectors. Each result checks the decoded pairs, last pair, version, selected code or complete rebuilt vector.
