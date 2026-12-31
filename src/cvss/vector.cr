@@ -230,7 +230,10 @@ module CVSS
 
       # Separators are ASCII. Slice keys and values directly from the input
       # so valid metrics never need a temporary segment string.
-      pairs = Array({String, String}).new(8)
+      # Valid segments need at least three bytes plus a separator. Bound
+      # the initial capacity even if a malformed input is very large.
+      capacity = Math.min(24, body.bytesize // 4 + 1)
+      pairs = Array({String, String}).new(capacity)
       start = 0
       loop do
         if max_metrics && pairs.size >= max_metrics
@@ -245,11 +248,25 @@ module CVSS
           segment = body.byte_slice(start, stop - start)
           raise ParseError.new("malformed metric segment '#{segment}'")
         end
-        pairs << {body.byte_slice(start, separator), body.byte_slice(start + separator + 1, bytes.size - separator - 1)}
+        key = metric_token(body, start, separator)
+        value = metric_token(body, start + separator + 1, bytes.size - separator - 1)
+        pairs << {key, value}
         break if stop == body.bytesize
         start = stop + 1
       end
       pairs
+    end
+
+    # Most metric values and several keys are single ASCII letters.
+    # Reuse only this fixed alphabet, never retain arbitrary input.
+    private LETTERS = ('A'..'Z').map(&.to_s)
+
+    private def metric_token(body : String, start : Int32, length : Int32) : String
+      if length == 1
+        byte = body.byte_at(start)
+        return LETTERS[byte - 'A'.ord] if 'A'.ord <= byte <= 'Z'.ord
+      end
+      body.byte_slice(start, length)
     end
 
     # Removes the parentheses that wrap NVD's vector notation — mandatory
