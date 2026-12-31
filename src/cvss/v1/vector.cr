@@ -31,6 +31,10 @@ module CVSS::V1
       CDP TD
     ]
 
+    # All metric identifiers fit in one word. Reuse the mapping for
+    # duplicate detection and for reporting missing base metrics.
+    private METRIC_BITS = METRIC_ORDER.each_with_index.to_h { |key, i| {key, 1_u32 << i} }
+
     # The seven required base metrics — `parse` fails if any is missing.
     BASE_REQUIRED = %w[AV AC Au C I A B]
 
@@ -88,7 +92,7 @@ module CVSS::V1
       body = VectorString.strip_parens(body)
 
       pairs = VectorString.split_metrics(body, max_metrics: METRIC_ORDER.size)
-      seen = Set(String).new(initial_capacity: Math.min(pairs.size, METRIC_ORDER.size))
+      seen = 0_u32
 
       av : AccessVector? = nil
       ac : AccessComplexity? = nil
@@ -106,8 +110,9 @@ module CVSS::V1
       td : TargetDistribution? = nil
 
       pairs.each do |key, value|
-        unless seen.add?(key)
-          raise ParseError.new("duplicate metric '#{key}'")
+        if bit = METRIC_BITS[key]?
+          raise ParseError.new("duplicate metric '#{key}'") unless (seen & bit).zero?
+          seen |= bit
         end
 
         case key
@@ -128,7 +133,7 @@ module CVSS::V1
       end
 
       unless av && ac && au && c && i && a && b
-        missing = BASE_REQUIRED.reject { |k| seen.includes?(k) }
+        missing = BASE_REQUIRED.select { |k| (seen & METRIC_BITS[k]).zero? }
         raise ParseError.new("missing required base metric(s): #{missing.join(", ")}")
       end
 
