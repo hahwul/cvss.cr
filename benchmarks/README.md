@@ -19,3 +19,9 @@ and dependencies, run on an idle machine and repeat noisy cases. Checksums flag
 changes in the measured result and supplement the full spec suite.
 
 Scale counts vectors, alternating two metric profiles. Each end-to-end operation includes parsing except for the isolated metric split. Checksums cover counts, versions, scores, metric maps or canonical strings.
+
+Metric validation cases focus on versions 1 through 3.1, including all 22 metrics in the optional fixture. Scale counts inputs. The results check accepted counts, severity, metric lookups and canonical spelling.
+
+Use `--fixed` to run exactly 100 operations per case in a single batch.
+This mode reports the mean per operation and is intended for whole-process measurements.
+Without that flag the runner uses warmed batches as described above.

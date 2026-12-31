@@ -3,6 +3,17 @@ require "digest/crc32"
 
 # Measure the operation only. Keep the result live and verify it outside the loop.
 private def measure(&)
+  # A fixed amount of work lets external tools compare CPU time and peak RSS.
+  if ARGV.includes?("--fixed")
+    before = GC.stats.total_bytes
+    start = Time.instant
+    value = yield
+    99.times { value = yield }
+    elapsed = (Time.instant - start).total_nanoseconds
+    allocated = GC.stats.total_bytes - before
+    return {Digest::CRC32.checksum(value.to_s), elapsed / 100, allocated / 100}
+  end
+
   value = yield
   count = 1
   loop do
@@ -25,6 +36,10 @@ private def measure(&)
 end
 
 private def run_case(op, fixture, size)
+  if op.in?({"accept", "level", "access", "complexity", "canonical"})
+    return run_extended_case(op, fixture, size)
+  end
+
   vector = case fixture
            when "v1"  then "CVSS:1.0/AV:R/AC:L/Au:NR/C:C/I:C/A:C/B:N"
            when "v2"  then "CVSS:2.0/AV:N/AC:L/Au:N/C:P/I:P/A:P"
@@ -42,6 +57,26 @@ private def run_case(op, fixture, size)
   when "hash"      then measure { inputs.map { |s| CVSS.parse(s).to_h } }
   when "roundtrip" then measure { inputs.map { |s| CVSS.parse(s).to_s } }
   else                  raise "Unknown operation"
+  end
+end
+
+private def run_extended_case(op, fixture, size)
+  source = case fixture
+           when "legacy"   then "CVSS:1.0/AV:R/AC:L/Au:NR/C:C/I:C/A:C/B:N"
+           when "second"   then "CVSS:2.0/AV:N/AC:L/Au:N/C:P/I:P/A:P"
+           when "third"    then "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+           when "revised"  then "CVSS:3.1/AV:L/AC:H/PR:H/UI:R/S:C/C:L/I:L/A:H/E:P/RL:O"
+           when "optional" then "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H/E:P/RL:O/RC:C/CR:H/IR:L/AR:M/MAV:L/MAC:H/MPR:L/MUI:R/MS:C/MC:H/MI:L/MA:H"
+           else                 raise "Unknown vector"
+           end
+  inputs = Array.new(size) { |i| i.even? ? source : source.sub("AC:L", "AC:H").sub("I:P", "I:C") }
+  case op
+  when "accept"     then measure { inputs.count { |input| CVSS.parse?(input) } }
+  when "level"      then measure { inputs.map { |input| CVSS.parse(input).severity } }
+  when "access"     then measure { inputs.map { |input| CVSS.parse(input).metric_code?("AV") } }
+  when "complexity" then measure { inputs.map { |input| CVSS.parse(input).metric_value("AC") } }
+  when "canonical"  then measure { inputs.map { |input| CVSS.parse(input).to_s == input } }
+  else                   raise "Unknown task"
   end
 end
 
