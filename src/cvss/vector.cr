@@ -238,12 +238,14 @@ module CVSS
         end
         stop = body.byte_index('/', start) || body.bytesize
         raise ParseError.new("empty metric segment") if stop == start
-        colon = body.byte_index(':', start)
-        unless colon && start < colon && colon < stop - 1
+        # A malformed segment must not scan the rest of the vector for ':'.
+        bytes = body.to_slice[start, stop - start]
+        separator = bytes.index(':'.ord.to_u8)
+        unless separator && 0 < separator && separator < bytes.size - 1
           segment = body.byte_slice(start, stop - start)
           raise ParseError.new("malformed metric segment '#{segment}'")
         end
-        pairs << {body.byte_slice(start, colon - start), body.byte_slice(colon + 1, stop - colon - 1)}
+        pairs << {body.byte_slice(start, separator), body.byte_slice(start + separator + 1, bytes.size - separator - 1)}
         break if stop == body.bytesize
         start = stop + 1
       end
