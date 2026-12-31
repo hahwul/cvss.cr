@@ -197,6 +197,13 @@ module CVSS
     # The CVSS version declared by a `CVSS:x.y/` prefix, or nil when the
     # string carries none.
     def prefix_version(body : String) : String?
+      # Recognize standard prefixes without allocating a MatchData. Keep the
+      # general matcher for mixed case and unsupported version diagnostics.
+      return "3.1" if body.starts_with?("CVSS:3.1/")
+      return "4.0" if body.starts_with?("CVSS:4.0/")
+      return "3.0" if body.starts_with?("CVSS:3.0/")
+      return "2.0" if body.starts_with?("CVSS:2.0/")
+      return "1.0" if body.starts_with?("CVSS:1.0/")
       PREFIX_RE.match(body).try(&.[1])
     end
 
@@ -221,18 +228,26 @@ module CVSS
     def split_metrics(body : String, *, max_metrics : Int32? = nil) : Array({String, String})
       raise ParseError.new("empty vector body") if body.empty?
 
-      pairs = [] of {String, String}
-      body.split('/') do |segment|
-        # A valid vector cannot contain more entries than distinct metrics.
+      # Separators are ASCII. Slice keys and values directly from the input
+      # so valid metrics never need a temporary segment string.
+      pairs = Array({String, String}).new(8)
+      start = 0
+      loop do
         if max_metrics && pairs.size >= max_metrics
           raise ParseError.new("too many metric segments (maximum #{max_metrics})")
         end
-        raise ParseError.new("empty metric segment") if segment.empty?
-        key, separator, value = segment.partition(':')
-        if value.empty? || key.empty? || separator.empty?
+        stop = body.byte_index('/', start) || body.bytesize
+        raise ParseError.new("empty metric segment") if stop == start
+        # A malformed segment must not scan the rest of the vector for ':'.
+        bytes = body.to_slice[start, stop - start]
+        separator = bytes.index(':'.ord.to_u8)
+        unless separator && 0 < separator && separator < bytes.size - 1
+          segment = body.byte_slice(start, stop - start)
           raise ParseError.new("malformed metric segment '#{segment}'")
         end
-        pairs << {key, value}
+        pairs << {body.byte_slice(start, separator), body.byte_slice(start + separator + 1, bytes.size - separator - 1)}
+        break if stop == body.bytesize
+        start = stop + 1
       end
       pairs
     end
