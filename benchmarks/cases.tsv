@@ -101,3 +101,4 @@ roundtrip	v4	32	1771057230
 roundtrip	v4	128	126290323
 accept	legacy	1	2212294583
 accept	legacy	4	4088798008
+accept	legacy	16	1212055764
