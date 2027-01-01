@@ -16,14 +16,14 @@ Run an example end-to-end:
 crystal run examples/basic.cr
 ```
 
-With [just](https://github.com/casey/just) installed, the same tasks are
-available as recipes (`just --list` shows them all):
+With [Ruto](https://github.com/hahwul/ruto) installed, the same tasks are
+available in the Rutofile (`ruto --list` shows them all):
 
 ```sh
-just test          # crystal spec
-just check         # format check + ameba
-just fix           # format + ameba --fix
-just examples      # run every examples/*.cr
+ruto test          # crystal spec
+ruto check         # format check + ameba
+ruto fix           # format + ameba --fix
+ruto examples      # run every examples/*.cr
 ```
 
 ## Releasing
@@ -32,8 +32,8 @@ Version numbers live in `shard.yml` and `src/cvss/version.cr`. Bump both at
 once and verify they agree:
 
 ```sh
-just version-update   # prompts for the new version, writes both files
-just version-check    # fails if the two disagree
+ruto version-update   # prompts for the new version, writes both files
+ruto version-check    # fails if the two disagree
 ```
 
 Then add the release section to `CHANGELOG.md` and tag the commit.

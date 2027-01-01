@@ -2,7 +2,7 @@
 # writes it to every version-bearing marker. Keep the tracked list in sync
 # with scripts/version_check.cr.
 #
-# Usage: crystal run scripts/version_update.cr  (just vu)
+# Usage: crystal run scripts/version_update.cr  (ruto vu)
 #
 # NOT every version string in the repo belongs here. A marker is for text that
 # means "the current release". Text stating WHEN something was introduced
@@ -34,7 +34,7 @@ unless target.matches?(/^\d+\.\d+\.\d+$/)
 end
 
 # Verify EVERY marker before writing ANY: a half-applied bump leaves the tree in
-# a state `just vc` rejects, and the operator has to work out which files got written.
+# a state `ruto vc` rejects, and the operator has to work out which files got written.
 MARKERS.each do |marker|
   next if File.read(marker.path).matches?(marker.pattern)
   STDERR.puts "✗ no version marker in #{marker.name}"
