@@ -1,0 +1,47 @@
+# @group development
+# @alias t
+# Run all tests.
+test [crystal]:
+    crystal spec
+
+# @group development
+# Run a spec file or directory with ruto test-file -- PATH.
+test-file [crystal]:
+    crystal spec "${1:?Usage: ruto test-file -- PATH}"
+
+# @group development
+# Run every example as a smoke check (mirrors ci.yml's examples step).
+examples [crystal]:
+    for f in examples/*.cr; do echo "== $f"; crystal run "$f" || exit 1; done
+
+# Keep the formatter out of third-party code under lib/.
+
+# @group development
+# @alias c
+# Check code format and lint without changing files.
+check [crystal]:
+    crystal tool format --check src spec examples scripts
+    lib/ameba/bin/ameba.cr
+
+# @group development
+# Auto-format code and fix lint issues.
+fix [crystal]:
+    crystal tool format src spec examples scripts
+    lib/ameba/bin/ameba.cr --fix
+
+# @group version
+# @alias vc
+# Check that every version-bearing file agrees: shard.yml and src/cvss/version.cr.
+version-check [crystal]:
+    crystal run scripts/version_check.cr
+
+# @group version
+# @alias vu
+# Show the current version, then prompt for a new one (blank keeps it).
+version-update [crystal]:
+    crystal run scripts/version_update.cr
+
+# @group documents
+# Serve the docs locally.
+docs-serve [hwaro]:
+    hwaro serve -i docs --base-url="http://localhost:3000"

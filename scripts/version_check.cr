@@ -1,7 +1,7 @@
 # Verifies that every version-bearing marker in the repo agrees.
 # Keep the tracked list in sync with scripts/version_update.cr.
 #
-# Usage: crystal run scripts/version_check.cr  (just vc)
+# Usage: crystal run scripts/version_check.cr  (ruto vc)
 record Marker, path : String, pattern : Regex, label : String? = nil do
   def name : String
     label ? "#{path} (#{label})" : path
